@@ -568,7 +568,7 @@ static int gralloc_free(alloc_device_t* dev, buffer_handle_t handle)
     return 0;
 }
 
-static int gralloc_close(struct hw_device_t* dev)
+static int rpi_gralloc_close(struct hw_device_t* dev)
 {
     free(dev);
     return 0;
@@ -672,7 +672,7 @@ static int fb_open(const struct hw_module_t* module, struct hw_device_t** device
             .tag = HARDWARE_DEVICE_TAG,
             .version = 0,
             .module = (struct hw_module_t*) module,
-            .close = gralloc_close,
+            .close = rpi_gralloc_close,
         },
         .flags = 0,
         .width = d->width,
@@ -703,7 +703,7 @@ static int gralloc_device_open(const struct hw_module_t* module, const char* nam
         dev->common.tag = HARDWARE_DEVICE_TAG;
         dev->common.version = 0;
         dev->common.module = (struct hw_module_t*) module;
-        dev->common.close = gralloc_close;
+        dev->common.close = rpi_gralloc_close;
         dev->alloc = gralloc_alloc;
         dev->free = gralloc_free;
         *device = &dev->common;

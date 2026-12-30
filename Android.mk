@@ -19,21 +19,13 @@ LOCAL_PATH := $(call my-dir)
 # hw/<OVERLAY_HARDWARE_MODULE_ID>.<ro.product.board>.so
 include $(CLEAR_VARS)
 
-LOCAL_CFLAGS += $(USERLAND_CFLAGS)
-LOCAL_C_INCLUDES += $(USERLAND_INCLUDES)
-LOCAL_C_INCLUDES += $(LIB_GRALLOC_BRCM_INCLUDE)
-LOCAL_C_INCLUDES += $(LIB_GRALLOC_DISPMANX_INCLUDE)
-LOCAL_C_INCLUDES += $(LOCAL_PATH)/../userland/host_applications/linux/libs/bcm_host/include
+LOCAL_C_INCLUDES += $(LOCAL_PATH)/include
 
 LOCAL_MODULE_PATH := $(TARGET_OUT_SHARED_LIBRARIES)/hw
-LOCAL_SHARED_LIBRARIES := liblog libcutils libbcm_host libvchostif libgralloc_brcm libgralloc_dispmanx
+LOCAL_SHARED_LIBRARIES := liblog libcutils
 
-LOCAL_SRC_FILES := 	\
-	gralloc.cpp 	\
-	framebuffer.cpp \
-	mapper.cpp
-	
+LOCAL_SRC_FILES := gralloc.c
+
 LOCAL_MODULE := gralloc.rpi
-LOCAL_CFLAGS += -DLOG_TAG=\"gralloc.rpi\"
 LOCAL_MODULE_TAGS := optional
 include $(BUILD_SHARED_LIBRARY)

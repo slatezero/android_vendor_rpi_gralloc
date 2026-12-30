@@ -119,7 +119,7 @@ static int drm_ioctl(int fd, unsigned long req, void* arg)
     return r;
 }
 
-/* ------------------------------------------------------------------ HDMI */
+/* HDMI */
 
 static int pick_mode(const struct drm_mode_modeinfo* m, uint32_t n)
 {
@@ -341,7 +341,7 @@ static int hdmi_flip(zw_display_t* d, int idx)
     return r;
 }
 
-/* ----------------------------------------------------------- SPI panel */
+/* panel */
 
 static int panel_setup(zw_display_t* d)
 {
@@ -414,7 +414,7 @@ static int panel_post(zw_display_t* d, int idx)
     return 0;
 }
 
-/* ------------------------------------------------- no display attached */
+/* no disp attached */
 
 static int none_setup(zw_display_t* d)
 {
@@ -466,7 +466,7 @@ static int display_ensure(zw_display_t* d)
     return 0;
 }
 
-/* -------------------------------------------------------- buffer alloc */
+/* buffer alloc */
 
 static int bpp_of(int format)
 {
@@ -574,8 +574,6 @@ static int rpi_gralloc_close(struct hw_device_t* dev)
     return 0;
 }
 
-/* ------------------------------------------------------ module methods */
-
 static int gralloc_register_buffer(const gralloc_module_t* m, buffer_handle_t handle)
 {
     zw_handle_t* h = (zw_handle_t*) handle;
@@ -623,7 +621,7 @@ static int gralloc_perform(const gralloc_module_t* m, int op, ...)
     return -EINVAL;
 }
 
-/* ----------------------------------------------------- framebuffer dev */
+/* framebuffer dev */
 
 static int fb_set_swap_interval(struct framebuffer_device_t* dev, int interval)
 {
@@ -724,7 +722,7 @@ zw_module_t HAL_MODULE_INFO_SYM = {
             .version_major = 1,
             .version_minor = 0,
             .id = GRALLOC_HARDWARE_MODULE_ID,
-            .name = "Raspberry Pi gralloc (DRM/KMS and SPI panel)",
+            .name = "Raspberry Pi gralloc",
             .author = "Razdroid",
             .methods = &gralloc_module_methods,
         },

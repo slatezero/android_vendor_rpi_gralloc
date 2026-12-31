@@ -146,6 +146,7 @@ static int drm_probe(zw_display_t* d)
     if (drm_ioctl(d->drm_fd, DRM_IOCTL_MODE_GETRESOURCES, &res) < 0) return -errno;
     ncrtc = res.count_crtcs;
     nconn = res.count_connectors;
+    ALOGI("hdmi: drm has %u crtcs, %u connectors", ncrtc, nconn);
     crtcs = (uint32_t*) calloc(ncrtc ? ncrtc : 1, sizeof(uint32_t));
     conns = (uint32_t*) calloc(nconn ? nconn : 1, sizeof(uint32_t));
     memset(&res, 0, sizeof(res));
@@ -167,6 +168,8 @@ static int drm_probe(zw_display_t* d)
         memset(&c, 0, sizeof(c));
         c.connector_id = conns[i];
         if (drm_ioctl(d->drm_fd, DRM_IOCTL_MODE_GETCONNECTOR, &c) < 0) continue;
+        ALOGI("hdmi: connector %u type %u connection %u modes %u", conns[i], c.connector_type,
+              c.connection, c.count_modes);
         if (c.connection != ZW_CONNECTED || c.count_modes == 0) continue;
 
         nm = c.count_modes;
@@ -268,12 +271,22 @@ static int hdmi_setup(zw_display_t* d)
     int i, r;
 
     d->drm_fd = open("/dev/dri/card0", O_RDWR);
-    if (d->drm_fd < 0) return -errno;
+    if (d->drm_fd < 0) {
+        r = -errno;
+        ALOGE("hdmi: open /dev/dri/card0 failed: %s", strerror(-r));
+        return r;
+    }
     fcntl(d->drm_fd, F_SETFD, FD_CLOEXEC);
-    ioctl(d->drm_fd, DRM_IOCTL_SET_MASTER, 0);
+    if (ioctl(d->drm_fd, DRM_IOCTL_SET_MASTER, 0) < 0)
+        ALOGW("hdmi: SET_MASTER failed: %s (SETCRTC may be refused)", strerror(errno));
 
     r = drm_probe(d);
-    if (r < 0) goto fail;
+    if (r < 0) {
+        ALOGE("hdmi: drm_probe failed: %s (no connected connector with modes, or no crtc)", strerror(-r));
+        goto fail;
+    }
+    ALOGI("hdmi: connector %u crtc %u mode %ux%u@%u", d->connector_id, d->crtc_id,
+          d->mode.hdisplay, d->mode.vdisplay, d->mode.vrefresh);
 
     d->width = d->mode.hdisplay;
     d->height = d->mode.vdisplay;
@@ -286,10 +299,16 @@ static int hdmi_setup(zw_display_t* d)
 
     for (i = 0; i < NUM_FB; i++) {
         r = drm_create_buffer(d, i);
-        if (r < 0) goto fail;
+        if (r < 0) {
+            ALOGE("hdmi: create buffer %d failed: %s (dumb buffer / mmap / ADDFB2)", i, strerror(-r));
+            goto fail;
+        }
     }
     r = drm_set_crtc(d, 0);
-    if (r < 0) goto fail;
+    if (r < 0) {
+        ALOGE("hdmi: SETCRTC failed: %s", strerror(-r));
+        goto fail;
+    }
     d->kind = ZW_HDMI;
     return 0;
 fail:

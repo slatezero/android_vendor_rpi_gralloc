@@ -270,12 +270,22 @@ static int hdmi_setup(zw_display_t* d)
     char v[PROPERTY_VALUE_MAX];
     int i, r;
 
-    d->drm_fd = open("/dev/dri/card0", O_RDWR);
-    if (d->drm_fd < 0) {
-        r = -errno;
-        ALOGE("hdmi: open /dev/dri/card0 failed: %s", strerror(-r));
-        return r;
+    /* ICS ueventd has no "drm" subsystem case, so it creates /dev/card0
+     * instead of /dev/dri/card0. Try both. */
+    static const char* const card_paths[] = {
+        "/dev/dri/card0", "/dev/card0", "/dev/graphics/card0", NULL
+    };
+    int pi;
+    d->drm_fd = -1;
+    for (pi = 0; card_paths[pi]; pi++) {
+        d->drm_fd = open(card_paths[pi], O_RDWR);
+        if (d->drm_fd >= 0) {
+            ALOGI("hdmi: opened %s", card_paths[pi]);
+            break;
+        }
+        ALOGW("hdmi: open %s failed: %s", card_paths[pi], strerror(errno));
     }
+    if (d->drm_fd < 0) return -ENOENT;
     fcntl(d->drm_fd, F_SETFD, FD_CLOEXEC);
     if (ioctl(d->drm_fd, DRM_IOCTL_SET_MASTER, 0) < 0)
         ALOGW("hdmi: SET_MASTER failed: %s (SETCRTC may be refused)", strerror(errno));
